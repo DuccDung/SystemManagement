@@ -21,6 +21,7 @@ namespace SystemManagement
         private void Main_Form_Load(object sender, EventArgs e)
         {
             LoadWelcomeInfo();
+            ApplyRolePermissions();
             LoadCourts();
             HighlightActiveMenuButton(btnDashboard);
         }
@@ -41,6 +42,8 @@ namespace SystemManagement
         {
             try
             {
+                lblTitle.Text = "Tổng quan sân tập";
+
                 flowLayoutPanelCourts.SuspendLayout();
                 flowLayoutPanelCourts.Controls.Clear();
 
@@ -50,6 +53,10 @@ namespace SystemManagement
                                       .OrderBy(c => c.CourtCode)
                                       .ToList();
 
+                    var activeBookings = db.MBookings
+                                           .Where(b => b.Status == 1)
+                                           .ToList();
+
                     if (courtList == null || courtList.Count == 0)
                     {
                         ShowEmptyMessage();
@@ -58,7 +65,10 @@ namespace SystemManagement
 
                     foreach (var court in courtList)
                     {
-                        Panel courtCard = CreateCourtCard(court);
+                        var currentBooking = activeBookings.FirstOrDefault(b => b.CourtId == court.CourtId);
+                        bool isCurrentlyBooked = currentBooking != null;
+
+                        Panel courtCard = CreateCourtCard(court, isCurrentlyBooked, currentBooking);
                         flowLayoutPanelCourts.Controls.Add(courtCard);
                     }
                 }
@@ -105,18 +115,40 @@ namespace SystemManagement
             flowLayoutPanelCourts.Controls.Add(emptyPanel);
         }
 
-        private Panel CreateCourtCard(MCourt court)
+        private Panel CreateCourtCard(MCourt court, bool isCurrentlyBooked, MBooking? currentBooking)
         {
             bool isActive = court.Status == 1;
-            Color primaryColor = isActive ? Color.SeaGreen : Color.IndianRed;
+
+            Color primaryColor;
             Color titleColor = Color.FromArgb(24, 30, 54);
             Color textColor = Color.FromArgb(50, 50, 50);
             Color subTextColor = Color.Gray;
+            Color cardBackColor = Color.White;
+            string statusText = "";
+
+            if (!isActive)
+            {
+                primaryColor = Color.IndianRed;
+                statusText = "TẠM NGƯNG";
+                cardBackColor = Color.FromArgb(255, 250, 250);
+            }
+            else if (isCurrentlyBooked)
+            {
+                primaryColor = Color.FromArgb(46, 204, 113);
+                statusText = "ĐANG CÓ KHÁCH";
+                cardBackColor = Color.FromArgb(235, 255, 240);
+            }
+            else
+            {
+                primaryColor = Color.SeaGreen;
+                statusText = "SÂN TRỐNG";
+                cardBackColor = Color.White;
+            }
 
             Panel card = new Panel();
-            card.Size = new Size(420, 255);
+            card.Size = new Size(420, 265);
             card.Margin = new Padding(14);
-            card.BackColor = Color.White;
+            card.BackColor = cardBackColor;
             card.BorderStyle = BorderStyle.FixedSingle;
             card.Cursor = Cursors.Hand;
             card.Padding = new Padding(0);
@@ -129,7 +161,7 @@ namespace SystemManagement
             Panel body = new Panel();
             body.Dock = DockStyle.Fill;
             body.Padding = new Padding(18, 16, 18, 16);
-            body.BackColor = Color.White;
+            body.BackColor = cardBackColor;
 
             Label lblCourtCode = new Label();
             lblCourtCode.Text = $"Sân {court.CourtCode}";
@@ -137,6 +169,7 @@ namespace SystemManagement
             lblCourtCode.ForeColor = titleColor;
             lblCourtCode.AutoSize = true;
             lblCourtCode.Location = new Point(0, 0);
+            lblCourtCode.BackColor = Color.Transparent;
 
             Label lblCourtName = new Label();
             lblCourtName.Text = court.CourtName;
@@ -145,21 +178,23 @@ namespace SystemManagement
             lblCourtName.AutoEllipsis = true;
             lblCourtName.Location = new Point(0, 32);
             lblCourtName.Size = new Size(235, 24);
+            lblCourtName.BackColor = Color.Transparent;
 
             Label lblStatus = new Label();
-            lblStatus.Text = isActive ? "ĐANG HOẠT ĐỘNG" : "TẠM NGƯNG";
+            lblStatus.Text = statusText;
             lblStatus.Font = new Font("Segoe UI", 8.5F, FontStyle.Bold);
             lblStatus.ForeColor = Color.White;
             lblStatus.BackColor = primaryColor;
             lblStatus.TextAlign = ContentAlignment.MiddleCenter;
-            lblStatus.Size = new Size(128, 30);
+            lblStatus.Size = new Size(150, 30);
             lblStatus.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            lblStatus.Location = new Point(252, 4);
+            lblStatus.Location = new Point(230, 4);
 
             Panel infoWrap = new Panel();
             infoWrap.Location = new Point(0, 70);
             infoWrap.Size = new Size(380, 120);
             infoWrap.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            infoWrap.BackColor = Color.Transparent;
 
             TableLayoutPanel infoTable = new TableLayoutPanel();
             infoTable.Dock = DockStyle.Fill;
@@ -186,21 +221,43 @@ namespace SystemManagement
             infoWrap.Controls.Add(infoTable);
 
             Label lblNote = new Label();
-            lblNote.Text = "Ghi chú: " + (string.IsNullOrWhiteSpace(court.Notes) ? "Không có" : court.Notes);
+            if (currentBooking != null)
+            {
+                lblNote.Text = $"Khách hiện tại: {currentBooking.CustomerName} | Vào lúc: {currentBooking.StartTime:dd/MM/yyyy HH:mm}";
+            }
+            else
+            {
+                lblNote.Text = "Ghi chú: " + (string.IsNullOrWhiteSpace(court.Notes) ? "Không có" : court.Notes);
+            }
+
             lblNote.Font = new Font("Segoe UI", 9.5F, FontStyle.Italic);
             lblNote.ForeColor = subTextColor;
             lblNote.Location = new Point(0, 198);
-            lblNote.Size = new Size(290, 42);
+            lblNote.Size = new Size(380, 42);
             lblNote.AutoEllipsis = true;
+            lblNote.BackColor = Color.Transparent;
 
             Label lblAction = new Label();
-            lblAction.Text = "Xem chi tiết  →";
+            if (!isActive)
+            {
+                lblAction.Text = "Không khả dụng  →";
+            }
+            else if (isCurrentlyBooked)
+            {
+                lblAction.Text = "Trả sân / Thanh toán  →";
+            }
+            else
+            {
+                lblAction.Text = "Nhận khách / Bắt đầu thuê  →";
+            }
+
             lblAction.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
             lblAction.ForeColor = primaryColor;
             lblAction.AutoSize = true;
             lblAction.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
-            lblAction.Location = new Point(270, 205);
+            lblAction.Location = new Point(180, 225);
             lblAction.Cursor = Cursors.Hand;
+            lblAction.BackColor = Color.Transparent;
 
             body.Controls.Add(lblCourtCode);
             body.Controls.Add(lblCourtName);
@@ -212,7 +269,7 @@ namespace SystemManagement
             card.Controls.Add(body);
             card.Controls.Add(topBar);
 
-            AddCardClickEvent(card, court);
+            AddCardClickEvent(card, court, isCurrentlyBooked, currentBooking);
 
             return card;
         }
@@ -244,39 +301,72 @@ namespace SystemManagement
             table.Controls.Add(lblValue, 1, rowIndex);
         }
 
-        private void AddCardClickEvent(Panel card, MCourt court)
+        private void AddCardClickEvent(Panel card, MCourt court, bool isCurrentlyBooked, MBooking? currentBooking)
         {
-            Color normalColor = Color.White;
-            Color hoverColor = Color.FromArgb(245, 249, 255);
+            Color normalColor = card.BackColor;
+            Color hoverColor = isCurrentlyBooked
+                ? Color.FromArgb(220, 250, 228)
+                : Color.FromArgb(245, 249, 255);
 
             void showInfo(object? sender, EventArgs e)
             {
-                string statusText = court.Status == 1 ? "Đang hoạt động" : "Tạm ngưng";
+                if (court.Status != 1)
+                {
+                    MessageBox.Show(
+                        $"Sân {court.CourtCode} hiện đang tạm ngưng hoạt động.",
+                        "Thông báo",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning);
+                    return;
+                }
 
-                MessageBox.Show(
-                    $"ID sân: {court.CourtId}\n" +
-                    $"Mã sân: {court.CourtCode}\n" +
-                    $"Tên sân: {court.CourtName}\n" +
-                    $"Giá theo giờ: {court.HourlyRate:N0} VNĐ\n" +
-                    $"Trạng thái: {statusText}\n" +
-                    $"Ghi chú: {(string.IsNullOrWhiteSpace(court.Notes) ? "Không có" : court.Notes)}",
-                    "Thông tin sân",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Information);
+                if (!isCurrentlyBooked)
+                {
+                    using (Booking_Start_Form startForm = new Booking_Start_Form(court.CourtId))
+                    {
+                        var result = startForm.ShowDialog();
+                        if (result == DialogResult.OK)
+                        {
+                            LoadCourts();
+                        }
+                    }
+                }
+                else
+                {
+                    if (currentBooking == null)
+                    {
+                        MessageBox.Show("Không tìm thấy booking đang hoạt động.", "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        return;
+                    }
+
+                    using (Booking_Detail_Form detailForm = new Booking_Detail_Form(currentBooking.BookingId))
+                    {
+                        var result = detailForm.ShowDialog();
+                        if (result == DialogResult.OK)
+                        {
+                            LoadCourts();
+                        }
+                    }
+                }
             }
 
             void mouseEnter(object? sender, EventArgs e)
             {
                 card.BackColor = hoverColor;
+
                 foreach (Control ctl in card.Controls)
                 {
-                    ctl.BackColor = hoverColor;
+                    if (!(ctl is Panel top && top.Dock == DockStyle.Top))
+                    {
+                        ctl.BackColor = hoverColor;
+                    }
                 }
             }
 
             void mouseLeave(object? sender, EventArgs e)
             {
                 card.BackColor = normalColor;
+
                 foreach (Control ctl in card.Controls)
                 {
                     if (!(ctl is Panel top && top.Dock == DockStyle.Top))
@@ -310,7 +400,7 @@ namespace SystemManagement
 
         private void HighlightActiveMenuButton(Button activeButton)
         {
-            Button[] menuButtons = { btnDashboard, btnBooking, btnCustomers, btnLogout };
+            Button[] menuButtons = { btnDashboard, btnImportGoods, btnCustomers, btnRevenueProfit, btnLogout };
 
             foreach (Button btn in menuButtons)
             {
@@ -320,6 +410,56 @@ namespace SystemManagement
 
             activeButton.BackColor = Color.FromArgb(45, 56, 98);
             activeButton.ForeColor = Color.White;
+        }
+
+        private void btnDashboard_Click(object sender, EventArgs e)
+        {
+            HighlightActiveMenuButton(btnDashboard);
+            LoadCourts();
+        }
+        private void btnRevenueProfit_Click(object sender, EventArgs e)
+        {
+            if (!IsCurrentUserAdmin())
+            {
+                AppDialog.Warning(
+                    "Không có quyền truy cập",
+                    "Bạn không có quyền Admin.",
+                    "Chỉ tài khoản Admin mới được phép xem doanh thu và lợi nhuận."
+                );
+                return;
+            }
+
+            HighlightActiveMenuButton(btnRevenueProfit);
+
+            using (Revenue_Profit_Form form = new Revenue_Profit_Form())
+            {
+                form.ShowDialog(this);
+            }
+
+            HighlightActiveMenuButton(btnDashboard);
+            LoadCourts();
+        }
+        private void btnImportGoods_Click(object sender, EventArgs e)
+        {
+            if (!IsCurrentUserAdmin())
+            {
+                AppDialog.Warning(
+                    "Không có quyền truy cập",
+                    "Bạn không có quyền Admin.",
+                    "Chỉ tài khoản Admin mới được phép sử dụng chức năng nhập hàng."
+                );
+                return;
+            }
+
+            HighlightActiveMenuButton(btnImportGoods);
+
+            using (Purchase_Import_Form importForm = new Purchase_Import_Form())
+            {
+                importForm.ShowDialog(this);
+            }
+
+            HighlightActiveMenuButton(btnDashboard);
+            LoadCourts();
         }
 
         private void btnLogout_Click(object sender, EventArgs e)
@@ -339,6 +479,76 @@ namespace SystemManagement
 
                 this.Close();
             }
+        }
+        private bool IsCurrentUserAdmin()
+        {
+            return Session.CurrentUser != null &&
+                   !string.IsNullOrWhiteSpace(Session.CurrentUser.Role) &&
+                   Session.CurrentUser.Role.Equals("Admin", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private void ApplyRolePermissions()
+        {
+            bool isAdmin = IsCurrentUserAdmin();
+
+            // Có thể vẫn cho nút nhìn thấy, nhưng đổi màu để biết là không có quyền
+            btnImportGoods.Enabled = true;
+
+            if (isAdmin)
+            {
+                btnImportGoods.BackColor = Color.FromArgb(24, 30, 54);
+                btnImportGoods.ForeColor = Color.White;
+            }
+            else
+            {
+                // Vẫn click được để mình tự báo dialog quyền
+                btnImportGoods.BackColor = Color.FromArgb(70, 70, 70);
+                btnImportGoods.ForeColor = Color.Gainsboro;
+            }
+        }
+        private void btnPurchaseHistory_Click(object sender, EventArgs e)
+        {
+            if (!IsCurrentUserAdmin())
+            {
+                AppDialog.Warning(
+                    "Không có quyền truy cập",
+                    "Bạn không có quyền Admin.",
+                    "Chỉ tài khoản Admin mới được phép xem lịch sử nhập hàng."
+                );
+                return;
+            }
+
+            HighlightActiveMenuButton(btnCustomers);
+
+            using (Purchase_History_Form historyForm = new Purchase_History_Form())
+            {
+                historyForm.ShowDialog(this);
+            }
+
+            HighlightActiveMenuButton(btnDashboard);
+            LoadCourts();
+        }
+        private void btnCourtManagement_Click(object sender, EventArgs e)
+        {
+            if (!IsCurrentUserAdmin())
+            {
+                AppDialog.Warning(
+                    "Không có quyền truy cập",
+                    "Bạn không có quyền Admin.",
+                    "Chỉ tài khoản Admin mới được phép quản lý sân."
+                );
+                return;
+            }
+
+            HighlightActiveMenuButton(btnCourtManagement);
+
+            using (Court_Management_Form form = new Court_Management_Form())
+            {
+                form.ShowDialog(this);
+            }
+
+            HighlightActiveMenuButton(btnDashboard);
+            LoadCourts();
         }
     }
 }

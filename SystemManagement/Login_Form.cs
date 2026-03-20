@@ -10,6 +10,27 @@ namespace SystemManagement
         public Login_Form()
         {
             InitializeComponent();
+
+            this.Load += Login_Form_Load;
+            this.Resize += Login_Form_Resize;
+        }
+
+        private void Login_Form_Load(object sender, EventArgs e)
+        {
+            CenterLoginPanel();
+        }
+
+        private void Login_Form_Resize(object sender, EventArgs e)
+        {
+            CenterLoginPanel();
+        }
+
+        private void CenterLoginPanel()
+        {
+            if (panelLoginContainer == null) return;
+
+            panelLoginContainer.Left = (this.ClientSize.Width - panelLoginContainer.Width) / 2;
+            panelLoginContainer.Top = 120;
         }
 
         private void btnLogin_Click(object sender, EventArgs e)
@@ -19,16 +40,24 @@ namespace SystemManagement
 
             if (string.IsNullOrWhiteSpace(username))
             {
-                MessageBox.Show("Vui lòng nhập tên đăng nhập!", "Thông báo",
-                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(
+                    "Vui lòng nhập tên đăng nhập.",
+                    "Thông báo",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+
                 txtUsername.Focus();
                 return;
             }
 
             if (string.IsNullOrWhiteSpace(password))
             {
-                MessageBox.Show("Vui lòng nhập mật khẩu!", "Thông báo",
-                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(
+                    "Vui lòng nhập mật khẩu.",
+                    "Thông báo",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+
                 txtPassword.Focus();
                 return;
             }
@@ -37,15 +66,20 @@ namespace SystemManagement
             {
                 using (HanakaDbContext db = new HanakaDbContext())
                 {
-                    // CÁCH 1: so sánh trực tiếp password với PasswordHash trong DB
-                    var user = db.MUsers
-                                 .FirstOrDefault(x => x.Username == username
-                                                   && x.PasswordHash == password);
+                    var user = db.MUsers.FirstOrDefault(x =>
+                        x.Username == username &&
+                        x.PasswordHash == password);
 
                     if (user == null)
                     {
-                        MessageBox.Show("Sai tên đăng nhập hoặc mật khẩu!", "Lỗi",
-                            MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        Session.CurrentUser = null;
+
+                        MessageBox.Show(
+                            "Sai tên đăng nhập hoặc mật khẩu.",
+                            "Lỗi đăng nhập",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Error);
+
                         txtPassword.Clear();
                         txtPassword.Focus();
                         return;
@@ -53,30 +87,46 @@ namespace SystemManagement
 
                     if (!user.IsActive)
                     {
-                        MessageBox.Show("Tài khoản của bạn đã bị khóa hoặc ngưng hoạt động!", "Thông báo",
-                            MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        Session.CurrentUser = null;
+
+                        MessageBox.Show(
+                            "Tài khoản của bạn đã bị khóa hoặc ngưng hoạt động.",
+                            "Thông báo",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Warning);
                         return;
                     }
 
-                    MessageBox.Show("Đăng nhập thành công!", "Thông báo",
-                        MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    // LƯU USER ĐĂNG NHẬP VÀO SESSION
+                    Session.CurrentUser = user;
 
                     this.Hide();
 
-                    if (user.Role.Equals("Admin", StringComparison.OrdinalIgnoreCase))
+                    if (!string.IsNullOrWhiteSpace(user.Role) &&
+                        user.Role.Equals("Admin", StringComparison.OrdinalIgnoreCase))
                     {
-                        Admin_Form adminForm = new Admin_Form();
-                        adminForm.ShowDialog();
+                        using (Main_Form mainForm = new Main_Form())
+                        {
+                            mainForm.ShowDialog();
+                        }
                     }
-                    else if (user.Role.Equals("Staff", StringComparison.OrdinalIgnoreCase))
+                    else if (!string.IsNullOrWhiteSpace(user.Role) &&
+                             user.Role.Equals("Staff", StringComparison.OrdinalIgnoreCase))
                     {
-                        Main_Form mainForm = new Main_Form();
-                        mainForm.ShowDialog();
+                        using (Main_Form mainForm = new Main_Form())
+                        {
+                            mainForm.ShowDialog();
+                        }
                     }
                     else
                     {
-                        MessageBox.Show("Tài khoản không có quyền hợp lệ!", "Lỗi",
-                            MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        MessageBox.Show(
+                            "Tài khoản không có quyền hợp lệ.",
+                            "Lỗi phân quyền",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Error);
+
+                        Session.CurrentUser = null;
                     }
 
                     this.Close();
@@ -84,8 +134,13 @@ namespace SystemManagement
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Không thể kết nối cơ sở dữ liệu!\n\nChi tiết: " + ex.Message,
-                    "Lỗi hệ thống", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                Session.CurrentUser = null;
+
+                MessageBox.Show(
+                    "Không thể kết nối cơ sở dữ liệu.\n\nChi tiết: " + ex.Message,
+                    "Lỗi hệ thống",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
             }
         }
 
@@ -106,6 +161,11 @@ namespace SystemManagement
             {
                 Application.Exit();
             }
+        }
+
+        private void txtUsername_TextChanged(object sender, EventArgs e)
+        {
+
         }
     }
 }

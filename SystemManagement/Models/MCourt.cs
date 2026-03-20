@@ -17,4 +17,5 @@ public partial class MCourt
     public string? Notes { get; set; }
 
     public DateTime CreatedAt { get; set; }
+    public virtual ICollection<MBooking> MBookings { get; set; } = new List<MBooking>();
 }

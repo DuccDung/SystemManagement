@@ -9,9 +9,11 @@
         private System.Windows.Forms.Label lblLogo;
         private System.Windows.Forms.Label lblSubLogo;
         private System.Windows.Forms.Button btnDashboard;
-        private System.Windows.Forms.Button btnBooking;
+        private System.Windows.Forms.Button btnImportGoods;
         private System.Windows.Forms.Button btnCustomers;
         private System.Windows.Forms.Button btnLogout;
+        private System.Windows.Forms.Button btnRevenueProfit;
+        private System.Windows.Forms.Button btnCourtManagement;
 
         private System.Windows.Forms.Panel panelHeader;
         private System.Windows.Forms.Label lblTitle;
@@ -35,10 +37,54 @@
 
         private void InitializeComponent()
         {
+            this.btnCourtManagement = new System.Windows.Forms.Button();
+            // 
+            // btnCourtManagement
+            // 
+            this.btnCourtManagement.BackColor = System.Drawing.Color.FromArgb(24, 30, 54);
+            this.btnCourtManagement.Dock = System.Windows.Forms.DockStyle.Top;
+            this.btnCourtManagement.FlatAppearance.BorderSize = 0;
+            this.btnCourtManagement.FlatAppearance.MouseDownBackColor = System.Drawing.Color.FromArgb(58, 70, 120);
+            this.btnCourtManagement.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(38, 48, 86);
+            this.btnCourtManagement.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnCourtManagement.Font = new System.Drawing.Font("Segoe UI", 11F, System.Drawing.FontStyle.Bold);
+            this.btnCourtManagement.ForeColor = System.Drawing.Color.White;
+            this.btnCourtManagement.Location = new System.Drawing.Point(0, 361);
+            this.btnCourtManagement.Name = "btnCourtManagement";
+            this.btnCourtManagement.Padding = new System.Windows.Forms.Padding(24, 0, 0, 0);
+            this.btnCourtManagement.Size = new System.Drawing.Size(250, 58);
+            this.btnCourtManagement.TabIndex = 5;
+            this.btnCourtManagement.Text = "🏟   Quản lý sân";
+            this.btnCourtManagement.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            this.btnCourtManagement.UseVisualStyleBackColor = false;
+            this.btnCourtManagement.Click += new System.EventHandler(this.btnCourtManagement_Click);
+
+            this.btnRevenueProfit = new System.Windows.Forms.Button();
+            // 
+            // btnRevenueProfit
+            // 
+            this.btnRevenueProfit.BackColor = System.Drawing.Color.FromArgb(24, 30, 54);
+            this.btnRevenueProfit.Dock = System.Windows.Forms.DockStyle.Top;
+            this.btnRevenueProfit.FlatAppearance.BorderSize = 0;
+            this.btnRevenueProfit.FlatAppearance.MouseDownBackColor = System.Drawing.Color.FromArgb(58, 70, 120);
+            this.btnRevenueProfit.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(38, 48, 86);
+            this.btnRevenueProfit.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnRevenueProfit.Font = new System.Drawing.Font("Segoe UI", 11F, System.Drawing.FontStyle.Bold);
+            this.btnRevenueProfit.ForeColor = System.Drawing.Color.White;
+            this.btnRevenueProfit.Location = new System.Drawing.Point(0, 303);
+            this.btnRevenueProfit.Name = "btnRevenueProfit";
+            this.btnRevenueProfit.Padding = new System.Windows.Forms.Padding(24, 0, 0, 0);
+            this.btnRevenueProfit.Size = new System.Drawing.Size(250, 58);
+            this.btnRevenueProfit.TabIndex = 4;
+            this.btnRevenueProfit.Text = "💰   Doanh thu lợi nhuận";
+            this.btnRevenueProfit.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            this.btnRevenueProfit.UseVisualStyleBackColor = false;
+            this.btnRevenueProfit.Click += new System.EventHandler(this.btnRevenueProfit_Click);
+
             this.panelSidebar = new System.Windows.Forms.Panel();
             this.btnLogout = new System.Windows.Forms.Button();
             this.btnCustomers = new System.Windows.Forms.Button();
-            this.btnBooking = new System.Windows.Forms.Button();
+            this.btnImportGoods = new System.Windows.Forms.Button();
             this.btnDashboard = new System.Windows.Forms.Button();
             this.panelLogo = new System.Windows.Forms.Panel();
             this.lblSubLogo = new System.Windows.Forms.Label();
@@ -59,8 +105,10 @@
             // 
             this.panelSidebar.BackColor = System.Drawing.Color.FromArgb(24, 30, 54);
             this.panelSidebar.Controls.Add(this.btnLogout);
+            this.panelSidebar.Controls.Add(this.btnCourtManagement);
+            this.panelSidebar.Controls.Add(this.btnRevenueProfit);
             this.panelSidebar.Controls.Add(this.btnCustomers);
-            this.panelSidebar.Controls.Add(this.btnBooking);
+            this.panelSidebar.Controls.Add(this.btnImportGoods);
             this.panelSidebar.Controls.Add(this.btnDashboard);
             this.panelSidebar.Controls.Add(this.panelLogo);
             this.panelSidebar.Dock = System.Windows.Forms.DockStyle.Left;
@@ -104,28 +152,31 @@
             this.btnCustomers.Padding = new System.Windows.Forms.Padding(24, 0, 0, 0);
             this.btnCustomers.Size = new System.Drawing.Size(250, 58);
             this.btnCustomers.TabIndex = 3;
-            this.btnCustomers.Text = "👥   Khách hàng";
+            this.btnCustomers.Text = "📜   Lịch sử nhập hàng";
             this.btnCustomers.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             this.btnCustomers.UseVisualStyleBackColor = false;
+            this.btnCustomers.Click += new System.EventHandler(this.btnPurchaseHistory_Click);
+
             // 
-            // btnBooking
+            // btnImportGoods
             // 
-            this.btnBooking.BackColor = System.Drawing.Color.FromArgb(24, 30, 54);
-            this.btnBooking.Dock = System.Windows.Forms.DockStyle.Top;
-            this.btnBooking.FlatAppearance.BorderSize = 0;
-            this.btnBooking.FlatAppearance.MouseDownBackColor = System.Drawing.Color.FromArgb(58, 70, 120);
-            this.btnBooking.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(38, 48, 86);
-            this.btnBooking.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btnBooking.Font = new System.Drawing.Font("Segoe UI", 11F, System.Drawing.FontStyle.Bold);
-            this.btnBooking.ForeColor = System.Drawing.Color.White;
-            this.btnBooking.Location = new System.Drawing.Point(0, 187);
-            this.btnBooking.Name = "btnBooking";
-            this.btnBooking.Padding = new System.Windows.Forms.Padding(24, 0, 0, 0);
-            this.btnBooking.Size = new System.Drawing.Size(250, 58);
-            this.btnBooking.TabIndex = 2;
-            this.btnBooking.Text = "📅   Đặt sân";
-            this.btnBooking.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
-            this.btnBooking.UseVisualStyleBackColor = false;
+            this.btnImportGoods.BackColor = System.Drawing.Color.FromArgb(24, 30, 54);
+            this.btnImportGoods.Dock = System.Windows.Forms.DockStyle.Top;
+            this.btnImportGoods.FlatAppearance.BorderSize = 0;
+            this.btnImportGoods.FlatAppearance.MouseDownBackColor = System.Drawing.Color.FromArgb(58, 70, 120);
+            this.btnImportGoods.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(38, 48, 86);
+            this.btnImportGoods.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnImportGoods.Font = new System.Drawing.Font("Segoe UI", 11F, System.Drawing.FontStyle.Bold);
+            this.btnImportGoods.ForeColor = System.Drawing.Color.White;
+            this.btnImportGoods.Location = new System.Drawing.Point(0, 187);
+            this.btnImportGoods.Name = "btnImportGoods";
+            this.btnImportGoods.Padding = new System.Windows.Forms.Padding(24, 0, 0, 0);
+            this.btnImportGoods.Size = new System.Drawing.Size(250, 58);
+            this.btnImportGoods.TabIndex = 2;
+            this.btnImportGoods.Text = "📦   Nhập hàng";
+            this.btnImportGoods.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            this.btnImportGoods.UseVisualStyleBackColor = false;
+            this.btnImportGoods.Click += new System.EventHandler(this.btnImportGoods_Click);
             // 
             // btnDashboard
             // 
@@ -145,6 +196,7 @@
             this.btnDashboard.Text = "🏟   Tổng quan sân";
             this.btnDashboard.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             this.btnDashboard.UseVisualStyleBackColor = false;
+            this.btnDashboard.Click += new System.EventHandler(this.btnDashboard_Click);
             // 
             // panelLogo
             // 
