@@ -14,6 +14,7 @@ namespace SystemManagement
         public Purchase_History_Form()
         {
             InitializeComponent();
+            AppAssets.ApplyFormIcon(this);
         }
 
         private void Purchase_History_Form_Load(object sender, EventArgs e)

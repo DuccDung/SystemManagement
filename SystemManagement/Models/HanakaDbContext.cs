@@ -15,7 +15,6 @@ public partial class HanakaDbContext : DbContext
     {
     }
 
-   
     public virtual DbSet<MUser> MUsers { get; set; }
     public virtual DbSet<MCourt> MCourts { get; set; }
     public virtual DbSet<MCustomer> MCustomers { get; set; }
@@ -25,12 +24,45 @@ public partial class HanakaDbContext : DbContext
     public virtual DbSet<MInvoice> MInvoices { get; set; }
     public virtual DbSet<MPurchaseInvoice> MPurchaseInvoices { get; set; }
     public virtual DbSet<MPurchaseInvoiceDetail> MPurchaseInvoiceDetails { get; set; }
+    public virtual DbSet<MCourtPrice> MCourtPrices { get; set; }
+
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         => optionsBuilder.UseSqlServer("Server=112.78.2.212;Database=han33198_hanaka;User Id=han33198_hanaka;Password=Ga123456@?;TrustServerCertificate=True;");
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema("han33198_hanaka");
+
+        modelBuilder.Entity<MCourtPrice>(entity =>
+        {
+            entity.HasKey(e => e.CourtPriceId).HasName("PK_M_CourtPrices");
+
+            entity.ToTable("M_CourtPrices", "han33198_hanaka");
+
+            entity.HasIndex(e => new { e.CourtId, e.PriceType }, "UQ_M_CourtPrices_Court_PriceType").IsUnique();
+
+            entity.Property(e => e.PriceType)
+                .HasMaxLength(100);
+
+            entity.Property(e => e.PriceAmount)
+                .HasColumnType("decimal(18, 2)");
+
+            entity.Property(e => e.Description)
+                .HasMaxLength(255);
+
+            entity.Property(e => e.IsActive)
+                .HasDefaultValue(true);
+
+            entity.Property(e => e.CreatedAt)
+                .HasColumnType("datetime2")
+                .HasDefaultValueSql("(sysdatetime())");
+
+            entity.HasOne(d => d.Court)
+                .WithMany(p => p.MCourtPrices)
+                .HasForeignKey(d => d.CourtId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_M_CourtPrices_Court");
+        });
 
         modelBuilder.Entity<MPurchaseInvoice>(entity =>
         {
@@ -245,12 +277,18 @@ public partial class HanakaDbContext : DbContext
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_M_Bookings_Court");
 
+            entity.HasOne(d => d.CourtPrice)
+                .WithMany(p => p.MBookings)
+                .HasForeignKey(d => d.CourtPriceId)
+                .HasConstraintName("FK_M_Bookings_CourtPrice");
+
             entity.HasOne(d => d.CreatedByNavigation)
                 .WithMany(p => p.MBookings)
                 .HasForeignKey(d => d.CreatedBy)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_M_Bookings_User");
         });
+
         modelBuilder.Entity<MProduct>(entity =>
         {
             entity.HasKey(e => e.ProductId).HasName("PK_M_Products");
@@ -371,12 +409,18 @@ public partial class HanakaDbContext : DbContext
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_M_Invoices_Booking");
 
+            entity.HasOne(d => d.CourtPrice)
+                .WithMany(p => p.MInvoices)
+                .HasForeignKey(d => d.CourtPriceId)
+                .HasConstraintName("FK_M_Invoices_CourtPrice");
+
             entity.HasOne(d => d.CreatedByNavigation)
                 .WithMany(p => p.MInvoices)
                 .HasForeignKey(d => d.CreatedBy)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_M_Invoices_User");
         });
+
         OnModelCreatingPartial(modelBuilder);
     }
 

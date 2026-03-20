@@ -16,7 +16,7 @@ namespace SystemManagement
             bool showCancel = false)
         {
             InitializeComponent();
-
+            AppAssets.ApplyFormIcon(this);
             lblTitle.Text = title;
             lblMessage.Text = message;
             txtDetail.Text = detail;

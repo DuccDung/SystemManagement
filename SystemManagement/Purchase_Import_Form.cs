@@ -18,6 +18,7 @@ namespace SystemManagement
         {
             InitializeComponent();
             ConfigureGridStyle();
+            AppAssets.ApplyFormIcon(this);
         }
 
         private void Purchase_Import_Form_Load(object sender, EventArgs e)

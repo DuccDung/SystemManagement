@@ -11,6 +11,7 @@ namespace SystemManagement
         public Revenue_Profit_Form()
         {
             InitializeComponent();
+            AppAssets.ApplyFormIcon(this);
         }
 
         private void Revenue_Profit_Form_Load(object sender, EventArgs e)

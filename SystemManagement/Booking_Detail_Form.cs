@@ -17,7 +17,7 @@ namespace SystemManagement
         {
             InitializeComponent();
             _bookingId = bookingId;
-
+            AppAssets.ApplyFormIcon(this);
             RegisterEvents();
             SetupStaticData();
         }
@@ -32,6 +32,7 @@ namespace SystemManagement
             cboProducts.SelectedIndexChanged += cboProducts_SelectedIndexChanged;
             txtDiscountAmount.TextChanged += txtDiscountAmount_TextChanged;
             dgvOrderItems.CellClick += dgvOrderItems_CellClick;
+            cboCourtPrice.SelectedIndexChanged += cboCourtPrice_SelectedIndexChanged;
         }
 
         private void SetupStaticData()
@@ -44,6 +45,7 @@ namespace SystemManagement
         {
             ConfigureGrid();
             LoadBookingInfo();
+            LoadCourtPrices();
             LoadProductsToCombo();
             LoadOrderedProducts();
             CalculateSummary();
@@ -183,6 +185,111 @@ namespace SystemManagement
             }
         }
 
+        private void LoadCourtPrices()
+        {
+            if (_court == null || _booking == null)
+                return;
+
+            using (HanakaDbContext db = new HanakaDbContext())
+            {
+                var priceList = db.MCourtPrices
+                    .Where(x => x.CourtId == _court.CourtId && x.IsActive)
+                    .OrderBy(x => x.PriceType)
+                    .Select(x => new
+                    {
+                        x.CourtPriceId,
+                        DisplayName = x.PriceType + " - " + x.PriceAmount.ToString("N0") + " VNĐ/giờ",
+                        x.PriceType,
+                        x.PriceAmount
+                    })
+                    .ToList();
+
+                cboCourtPrice.DataSource = null;
+
+                if (priceList.Count == 0)
+                {
+                    cboCourtPrice.Items.Clear();
+                    cboCourtPrice.Text = string.Empty;
+                    lblSelectedCourtPrice.Text = $"Đơn giá áp dụng: {_court.HourlyRate:N0} VNĐ/giờ (giá mặc định)";
+                    return;
+                }
+
+                cboCourtPrice.DataSource = priceList;
+                cboCourtPrice.DisplayMember = "DisplayName";
+                cboCourtPrice.ValueMember = "CourtPriceId";
+
+                if (_booking.CourtPriceId.HasValue)
+                {
+                    var matched = priceList.FirstOrDefault(x => x.CourtPriceId == _booking.CourtPriceId.Value);
+                    cboCourtPrice.SelectedValue = matched != null ? matched.CourtPriceId : priceList.First().CourtPriceId;
+                }
+                else
+                {
+                    cboCourtPrice.SelectedValue = priceList.First().CourtPriceId;
+                }
+
+                ShowSelectedCourtPriceInfo();
+            }
+        }
+
+        private void ShowSelectedCourtPriceInfo()
+        {
+            decimal selectedPrice = GetSelectedCourtPriceAmount();
+            string selectedType = GetSelectedCourtPriceType();
+
+            if (string.IsNullOrWhiteSpace(selectedType))
+                selectedType = "Giá mặc định";
+
+            lblSelectedCourtPrice.Text = $"Đơn giá áp dụng: {selectedType} - {selectedPrice:N0} VNĐ/giờ";
+        }
+
+        private decimal GetSelectedCourtPriceAmount()
+        {
+            if (_court == null)
+                return 0;
+
+            if (cboCourtPrice.SelectedValue == null)
+                return _court.HourlyRate;
+
+            if (!int.TryParse(cboCourtPrice.SelectedValue.ToString(), out int courtPriceId))
+                return _court.HourlyRate;
+
+            using (HanakaDbContext db = new HanakaDbContext())
+            {
+                var courtPrice = db.MCourtPrices.FirstOrDefault(x => x.CourtPriceId == courtPriceId);
+                return courtPrice?.PriceAmount ?? _court.HourlyRate;
+            }
+        }
+
+        private string GetSelectedCourtPriceType()
+        {
+            if (_court == null)
+                return "Giá mặc định";
+
+            if (cboCourtPrice.SelectedValue == null)
+                return "Giá mặc định";
+
+            if (!int.TryParse(cboCourtPrice.SelectedValue.ToString(), out int courtPriceId))
+                return "Giá mặc định";
+
+            using (HanakaDbContext db = new HanakaDbContext())
+            {
+                var courtPrice = db.MCourtPrices.FirstOrDefault(x => x.CourtPriceId == courtPriceId);
+                return courtPrice?.PriceType ?? "Giá mặc định";
+            }
+        }
+
+        private int? GetSelectedCourtPriceId()
+        {
+            if (cboCourtPrice.SelectedValue == null)
+                return null;
+
+            if (!int.TryParse(cboCourtPrice.SelectedValue.ToString(), out int courtPriceId))
+                return null;
+
+            return courtPriceId;
+        }
+
         private void LoadProductsToCombo()
         {
             using (HanakaDbContext db = new HanakaDbContext())
@@ -282,7 +389,8 @@ namespace SystemManagement
                 duration = TimeSpan.FromMinutes(1);
 
             decimal totalHours = (decimal)duration.TotalMinutes / 60m;
-            decimal courtAmount = totalHours * _court.HourlyRate;
+            decimal selectedHourlyRate = GetSelectedCourtPriceAmount();
+            decimal courtAmount = totalHours * selectedHourlyRate;
             decimal productAmount = CalculateProductAmount();
             decimal depositAmount = _booking.DepositAmount;
 
@@ -300,6 +408,8 @@ namespace SystemManagement
             txtDepositValue.Text = $"{depositAmount:N0} VNĐ";
             txtSubtotalAmount.Text = $"{subtotalAmount:N0} VNĐ";
             txtFinalAmount.Text = $"{finalAmount:N0} VNĐ";
+
+            ShowSelectedCourtPriceInfo();
         }
 
         private decimal ParseMoney(string input)
@@ -502,6 +612,11 @@ namespace SystemManagement
             CalculateSummary();
         }
 
+        private void cboCourtPrice_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            CalculateSummary();
+        }
+
         private void btnCheckout_Click(object sender, EventArgs e)
         {
             try
@@ -523,13 +638,17 @@ namespace SystemManagement
                         return;
                     }
 
+                    int? selectedCourtPriceId = GetSelectedCourtPriceId();
+                    decimal selectedHourlyRate = GetSelectedCourtPriceAmount();
+                    string selectedPriceType = GetSelectedCourtPriceType();
+
                     DateTime endTime = AppDateTime.VietNamNow();
                     TimeSpan duration = endTime - booking.StartTime;
                     if (duration.TotalMinutes < 1)
                         duration = TimeSpan.FromMinutes(1);
 
                     decimal totalHours = (decimal)duration.TotalMinutes / 60m;
-                    decimal courtAmount = totalHours * court.HourlyRate;
+                    decimal courtAmount = totalHours * selectedHourlyRate;
 
                     decimal productAmount = db.MBookingProducts
                         .Where(x => x.BookingId == booking.BookingId)
@@ -552,6 +671,8 @@ namespace SystemManagement
                         "Vui lòng kiểm tra lại toàn bộ thông tin trước khi chốt thanh toán.",
                         $"Khách hàng: {booking.CustomerName}\r\n" +
                         $"Sân: {court.CourtCode} - {court.CourtName}\r\n" +
+                        $"Loại giá: {selectedPriceType}\r\n" +
+                        $"Đơn giá áp dụng: {selectedHourlyRate:N0} VNĐ/giờ\r\n" +
                         $"Giờ vào sân: {booking.StartTime:dd/MM/yyyy HH:mm:ss}\r\n" +
                         $"Giờ trả sân: {endTime:dd/MM/yyyy HH:mm:ss}\r\n" +
                         $"Tiền sân: {courtAmount:N0} VNĐ\r\n" +
@@ -567,11 +688,13 @@ namespace SystemManagement
 
                     booking.EndTime = endTime;
                     booking.Status = 2;
+                    booking.CourtPriceId = selectedCourtPriceId;
 
                     MInvoice invoice = new MInvoice
                     {
                         InvoiceCode = GenerateUniqueInvoiceCode(db),
                         BookingId = booking.BookingId,
+                        CourtPriceId = selectedCourtPriceId,
                         CourtAmount = courtAmount,
                         ProductAmount = productAmount,
                         DiscountAmount = discountAmount,
@@ -595,6 +718,7 @@ namespace SystemManagement
                         "Thanh toán thành công",
                         "Hóa đơn đã được tạo và booking đã được hoàn tất.",
                         $"Mã hóa đơn: {invoice.InvoiceCode}\r\n" +
+                        $"Loại giá áp dụng: {selectedPriceType}\r\n" +
                         $"Khách thanh toán: {finalAmount:N0} VNĐ\r\n" +
                         $"Phương thức: {paymentMethod}\r\n" +
                         $"Thời gian: {endTime:dd/MM/yyyy HH:mm:ss}");

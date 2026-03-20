@@ -22,6 +22,7 @@
 
         private System.Windows.Forms.Panel panelContent;
         private System.Windows.Forms.FlowLayoutPanel flowLayoutPanelCourts;
+        private System.Windows.Forms.Button btnProductManagement;
 
         protected override void Dispose(bool disposing)
         {
@@ -37,6 +38,28 @@
 
         private void InitializeComponent()
         {
+        
+            this.btnProductManagement = new System.Windows.Forms.Button();
+            // 
+            // btnProductManagement
+            // 
+            this.btnProductManagement.BackColor = System.Drawing.Color.FromArgb(24, 30, 54);
+            this.btnProductManagement.Dock = System.Windows.Forms.DockStyle.Top;
+            this.btnProductManagement.FlatAppearance.BorderSize = 0;
+            this.btnProductManagement.FlatAppearance.MouseDownBackColor = System.Drawing.Color.FromArgb(58, 70, 120);
+            this.btnProductManagement.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(38, 48, 86);
+            this.btnProductManagement.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnProductManagement.Font = new System.Drawing.Font("Segoe UI", 11F, System.Drawing.FontStyle.Bold);
+            this.btnProductManagement.ForeColor = System.Drawing.Color.White;
+            this.btnProductManagement.Location = new System.Drawing.Point(0, 419);
+            this.btnProductManagement.Name = "btnProductManagement";
+            this.btnProductManagement.Padding = new System.Windows.Forms.Padding(24, 0, 0, 0);
+            this.btnProductManagement.Size = new System.Drawing.Size(250, 58);
+            this.btnProductManagement.TabIndex = 6;
+            this.btnProductManagement.Text = "🛒   Quản lý sản phẩm";
+            this.btnProductManagement.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            this.btnProductManagement.UseVisualStyleBackColor = false;
+            this.btnProductManagement.Click += new System.EventHandler(this.btnProductManagement_Click);
             this.btnCourtManagement = new System.Windows.Forms.Button();
             // 
             // btnCourtManagement
@@ -105,6 +128,7 @@
             // 
             this.panelSidebar.BackColor = System.Drawing.Color.FromArgb(24, 30, 54);
             this.panelSidebar.Controls.Add(this.btnLogout);
+            this.panelSidebar.Controls.Add(this.btnProductManagement);
             this.panelSidebar.Controls.Add(this.btnCourtManagement);
             this.panelSidebar.Controls.Add(this.btnRevenueProfit);
             this.panelSidebar.Controls.Add(this.btnCustomers);
@@ -127,11 +151,11 @@
             this.btnLogout.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnLogout.Font = new System.Drawing.Font("Segoe UI", 11F, System.Drawing.FontStyle.Bold);
             this.btnLogout.ForeColor = System.Drawing.Color.White;
-            this.btnLogout.Location = new System.Drawing.Point(0, 303);
+            this.btnLogout.Location = new System.Drawing.Point(0, 477);
             this.btnLogout.Name = "btnLogout";
             this.btnLogout.Padding = new System.Windows.Forms.Padding(24, 0, 0, 0);
             this.btnLogout.Size = new System.Drawing.Size(250, 58);
-            this.btnLogout.TabIndex = 4;
+            this.btnLogout.TabIndex = 7;
             this.btnLogout.Text = "⏻   Đăng xuất";
             this.btnLogout.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             this.btnLogout.UseVisualStyleBackColor = false;

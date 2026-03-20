@@ -49,6 +49,10 @@ namespace SystemManagement
         private Label lblPaymentHeader;
         private Label lblPaymentSubHeader;
 
+        private Label lblCourtPriceType;
+        private ComboBox cboCourtPrice;
+        private Label lblSelectedCourtPrice;
+
         private Label lblDurationMinutes;
         private Label lblDurationHours;
         private Label lblCourtAmount;
@@ -132,6 +136,10 @@ namespace SystemManagement
             lblPaymentHeader = new Label();
             lblPaymentSubHeader = new Label();
 
+            lblCourtPriceType = new Label();
+            cboCourtPrice = new ComboBox();
+            lblSelectedCourtPrice = new Label();
+
             lblDurationMinutes = new Label();
             lblDurationHours = new Label();
             lblCourtAmount = new Label();
@@ -139,8 +147,6 @@ namespace SystemManagement
             lblDepositValue = new Label();
             lblDiscountAmount = new Label();
             lblSubtotalAmount = new Label();
-            lblPaymentMethod = new Label();
-            lblInvoiceNotes = new Label();
 
             txtDurationMinutes = new TextBox();
             txtDurationHours = new TextBox();
@@ -149,6 +155,9 @@ namespace SystemManagement
             txtDepositValue = new TextBox();
             txtDiscountAmount = new TextBox();
             txtSubtotalAmount = new TextBox();
+
+            lblPaymentMethod = new Label();
+            lblInvoiceNotes = new Label();
             cboPaymentMethod = new ComboBox();
             txtInvoiceNotes = new TextBox();
 
@@ -263,7 +272,7 @@ namespace SystemManagement
             grpPayment.ForeColor = Color.FromArgb(30, 41, 59);
             grpPayment.Location = new Point(18, 454);
             grpPayment.Name = "grpPayment";
-            grpPayment.Size = new Size(470, 376);
+            grpPayment.Size = new Size(470, 420);
             grpPayment.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Bottom;
             grpPayment.TabStop = false;
             grpPayment.Text = "Thông tin thanh toán";
@@ -290,23 +299,45 @@ namespace SystemManagement
             panelPaymentHeader.Controls.Add(lblPaymentHeader);
             panelPaymentHeader.Controls.Add(lblPaymentSubHeader);
 
-            SetupLabel(lblDurationMinutes, "Thời lượng", 18, 108);
-            SetupLabel(lblDurationHours, "Thời lượng", 18, 140);
-            SetupLabel(lblCourtAmount, "Tiền sân", 18, 172);
-            SetupLabel(lblProductAmount, "Tiền sản phẩm", 18, 204);
-            SetupLabel(lblDepositValue, "Tiền cọc", 18, 236);
-            SetupLabel(lblDiscountAmount, "Giảm giá", 18, 268);
-            SetupLabel(lblSubtotalAmount, "Tạm tính", 18, 300);
+            // Court price controls
+            SetupLabel(lblCourtPriceType, "Loại giá sân", 18, 108);
 
-            SetupTextBox(txtDurationMinutes, 150, 104, 290, true);
-            SetupTextBox(txtDurationHours, 150, 136, 290, true);
-            SetupTextBox(txtCourtAmount, 150, 168, 290, true);
-            SetupTextBox(txtProductAmount, 150, 200, 290, true);
-            SetupTextBox(txtDepositValue, 150, 232, 290, true);
-            SetupTextBox(txtDiscountAmount, 150, 264, 290, false);
-            SetupTextBox(txtSubtotalAmount, 150, 296, 290, true);
+            cboCourtPrice.DropDownStyle = ComboBoxStyle.DropDownList;
+            cboCourtPrice.Font = new Font("Segoe UI", 9.5F, FontStyle.Regular, GraphicsUnit.Point);
+            cboCourtPrice.Location = new Point(150, 104);
+            cboCourtPrice.Name = "cboCourtPrice";
+            cboCourtPrice.Size = new Size(290, 29);
+
+            lblSelectedCourtPrice.AutoSize = true;
+            lblSelectedCourtPrice.Font = new Font("Segoe UI", 9F, FontStyle.Italic, GraphicsUnit.Point);
+            lblSelectedCourtPrice.ForeColor = Color.FromArgb(37, 99, 235);
+            lblSelectedCourtPrice.Location = new Point(150, 138);
+            lblSelectedCourtPrice.Name = "lblSelectedCourtPrice";
+            lblSelectedCourtPrice.Size = new Size(192, 20);
+            lblSelectedCourtPrice.Text = "Đơn giá áp dụng: 0 VNĐ/giờ";
+
+            // Payment summary
+            SetupLabel(lblDurationMinutes, "Số phút", 18, 172);
+            SetupLabel(lblDurationHours, "Số giờ", 18, 204);
+            SetupLabel(lblCourtAmount, "Tiền sân", 18, 236);
+            SetupLabel(lblProductAmount, "Tiền sản phẩm", 18, 268);
+            SetupLabel(lblDepositValue, "Tiền cọc", 18, 300);
+            SetupLabel(lblDiscountAmount, "Giảm giá", 18, 332);
+            SetupLabel(lblSubtotalAmount, "Tạm tính", 18, 364);
+
+            SetupTextBox(txtDurationMinutes, 150, 168, 290, true);
+            SetupTextBox(txtDurationHours, 150, 200, 290, true);
+            SetupTextBox(txtCourtAmount, 150, 232, 290, true);
+            SetupTextBox(txtProductAmount, 150, 264, 290, true);
+            SetupTextBox(txtDepositValue, 150, 296, 290, true);
+            SetupTextBox(txtDiscountAmount, 150, 328, 290, false);
+            SetupTextBox(txtSubtotalAmount, 150, 360, 290, true);
 
             grpPayment.Controls.Add(panelPaymentHeader);
+            grpPayment.Controls.Add(lblCourtPriceType);
+            grpPayment.Controls.Add(cboCourtPrice);
+            grpPayment.Controls.Add(lblSelectedCourtPrice);
+
             grpPayment.Controls.Add(lblDurationMinutes);
             grpPayment.Controls.Add(lblDurationHours);
             grpPayment.Controls.Add(lblCourtAmount);
@@ -463,9 +494,9 @@ namespace SystemManagement
 
             // panelFooter
             panelFooter.BackColor = Color.White;
-            panelFooter.Location = new Point(0, 844);
+            panelFooter.Location = new Point(510, 832);
             panelFooter.Name = "panelFooter";
-            panelFooter.Size = new Size(1400, 76);
+            panelFooter.Size = new Size(872, 76);
             panelFooter.Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom;
 
             btnRefreshTime.BackColor = Color.FromArgb(37, 99, 235);
@@ -473,7 +504,7 @@ namespace SystemManagement
             btnRefreshTime.FlatStyle = FlatStyle.Flat;
             btnRefreshTime.Font = new Font("Segoe UI", 10F, FontStyle.Bold, GraphicsUnit.Point);
             btnRefreshTime.ForeColor = Color.White;
-            btnRefreshTime.Location = new Point(760, 16);
+            btnRefreshTime.Location = new Point(352, 16);
             btnRefreshTime.Name = "btnRefreshTime";
             btnRefreshTime.Size = new Size(190, 42);
             btnRefreshTime.Text = "Cập nhật giờ hiện tại";
@@ -485,7 +516,7 @@ namespace SystemManagement
             btnCheckout.FlatStyle = FlatStyle.Flat;
             btnCheckout.Font = new Font("Segoe UI", 10.5F, FontStyle.Bold, GraphicsUnit.Point);
             btnCheckout.ForeColor = Color.White;
-            btnCheckout.Location = new Point(968, 16);
+            btnCheckout.Location = new Point(560, 16);
             btnCheckout.Name = "btnCheckout";
             btnCheckout.Size = new Size(210, 42);
             btnCheckout.Text = "Thanh toán hóa đơn";
@@ -497,9 +528,9 @@ namespace SystemManagement
             btnClose.FlatStyle = FlatStyle.Flat;
             btnClose.Font = new Font("Segoe UI", 10F, FontStyle.Bold, GraphicsUnit.Point);
             btnClose.ForeColor = Color.White;
-            btnClose.Location = new Point(1196, 16);
+            btnClose.Location = new Point(788, 16);
             btnClose.Name = "btnClose";
-            btnClose.Size = new Size(110, 42);
+            btnClose.Size = new Size(70, 42);
             btnClose.Text = "Đóng";
             btnClose.UseVisualStyleBackColor = false;
             btnClose.Anchor = AnchorStyles.Top | AnchorStyles.Right;

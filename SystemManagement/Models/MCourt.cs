@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 
 namespace SystemManagement.Models;
 
@@ -17,5 +18,8 @@ public partial class MCourt
     public string? Notes { get; set; }
 
     public DateTime CreatedAt { get; set; }
+
     public virtual ICollection<MBooking> MBookings { get; set; } = new List<MBooking>();
+
+    public virtual ICollection<MCourtPrice> MCourtPrices { get; set; } = new List<MCourtPrice>();
 }

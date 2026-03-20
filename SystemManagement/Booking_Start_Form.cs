@@ -1,6 +1,8 @@
 ﻿using System;
 using System.Linq;
+using System.Text;
 using System.Windows.Forms;
+using Microsoft.EntityFrameworkCore;
 using SystemManagement.Models;
 
 namespace SystemManagement
@@ -14,6 +16,7 @@ namespace SystemManagement
         {
             InitializeComponent();
             _courtId = courtId;
+            AppAssets.ApplyFormIcon(this);
         }
 
         private void Booking_Start_Form_Load(object sender, EventArgs e)
@@ -25,12 +28,14 @@ namespace SystemManagement
         {
             using (HanakaDbContext db = new HanakaDbContext())
             {
-                _selectedCourt = db.MCourts.FirstOrDefault(x => x.CourtId == _courtId);
+                _selectedCourt = db.MCourts
+                    .Include(x => x.MCourtPrices)
+                    .FirstOrDefault(x => x.CourtId == _courtId);
 
                 if (_selectedCourt == null)
                 {
                     MessageBox.Show("Không tìm thấy thông tin sân.", "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                    this.Close();
+                    Close();
                     return;
                 }
 
@@ -39,9 +44,48 @@ namespace SystemManagement
                 txtHourlyRate.Text = _selectedCourt.HourlyRate.ToString("N0") + " VNĐ";
                 txtBookingCode.Text = GenerateBookingCodePreview();
                 txtStartTime.Text = DateTime.Now.ToString("dd/MM/yyyy HH:mm:ss");
-
                 txtCustomerName.Text = "Khách lẻ";
+
+                LoadCourtPricesDisplay();
             }
+        }
+
+        private void LoadCourtPricesDisplay()
+        {
+            if (_selectedCourt == null)
+            {
+                txtCourtPrices.Text = "Không có dữ liệu giá sân.";
+                return;
+            }
+
+            var prices = _selectedCourt.MCourtPrices
+                .OrderBy(x => x.IsActive ? 0 : 1)
+                .ThenBy(x => x.PriceType)
+                .ToList();
+
+            if (prices.Count == 0)
+            {
+                txtCourtPrices.Text =
+                    $"• Giá cơ bản: {_selectedCourt.HourlyRate:N0} VNĐ/giờ" + Environment.NewLine +
+                    "• Chưa cấu hình loại giá chi tiết";
+                return;
+            }
+
+            StringBuilder sb = new StringBuilder();
+
+            foreach (var price in prices)
+            {
+                string statusText = price.IsActive ? "Đang áp dụng" : "Ngưng áp dụng";
+
+                sb.AppendLine($"• {price.PriceType}: {price.PriceAmount:N0} VNĐ/giờ [{statusText}]");
+
+                if (!string.IsNullOrWhiteSpace(price.Description))
+                {
+                    sb.AppendLine($"  - {price.Description}");
+                }
+            }
+
+            txtCourtPrices.Text = sb.ToString().Trim();
         }
 
         private string GenerateBookingCodePreview()
@@ -71,6 +115,15 @@ namespace SystemManagement
             while (db.MCustomers.Any(x => x.CustomerCode == code));
 
             return code;
+        }
+
+        private int? GetDefaultCourtPriceId(HanakaDbContext db)
+        {
+            return db.MCourtPrices
+                .Where(x => x.CourtId == _courtId && x.IsActive)
+                .OrderBy(x => x.CourtPriceId)
+                .Select(x => (int?)x.CourtPriceId)
+                .FirstOrDefault();
         }
 
         private void btnStartBooking_Click(object sender, EventArgs e)
@@ -148,6 +201,8 @@ namespace SystemManagement
                     decimal depositAmount = 0;
                     decimal.TryParse(txtDepositAmount.Text.Replace(",", "").Trim(), out depositAmount);
 
+                    int? defaultCourtPriceId = GetDefaultCourtPriceId(db);
+
                     MBooking booking = new MBooking
                     {
                         BookingCode = bookingCode,
@@ -155,6 +210,7 @@ namespace SystemManagement
                         CustomerName = customerName,
                         CustomerPhone = customerPhone,
                         CourtId = _courtId,
+                        CourtPriceId = defaultCourtPriceId,
                         StartTime = startTime,
                         Status = 1,
                         DepositAmount = depositAmount,
@@ -166,14 +222,8 @@ namespace SystemManagement
                     db.MBookings.Add(booking);
                     db.SaveChanges();
 
-                    MessageBox.Show(
-                        $"Đã nhận khách vào sân thành công.\nMã booking: {booking.BookingCode}",
-                        "Thành công",
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Information);
-
-                    this.DialogResult = DialogResult.OK;
-                    this.Close();
+                    DialogResult = DialogResult.OK;
+                    Close();
                 }
             }
             catch (Exception ex)
@@ -188,8 +238,8 @@ namespace SystemManagement
 
         private void btnCancel_Click(object sender, EventArgs e)
         {
-            this.DialogResult = DialogResult.Cancel;
-            this.Close();
+            DialogResult = DialogResult.Cancel;
+            Close();
         }
     }
 }

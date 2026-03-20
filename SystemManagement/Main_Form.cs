@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Microsoft.EntityFrameworkCore;
+using System;
 using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
@@ -11,11 +12,17 @@ namespace SystemManagement
         public Main_Form()
         {
             InitializeComponent();
+            ApplyBranding();
 
             this.SetStyle(ControlStyles.AllPaintingInWmPaint |
                           ControlStyles.UserPaint |
                           ControlStyles.OptimizedDoubleBuffer, true);
             this.UpdateStyles();
+        }
+
+        private void ApplyBranding()
+        {
+            AppAssets.ApplyFormIcon(this);
         }
 
         private void Main_Form_Load(object sender, EventArgs e)
@@ -50,6 +57,7 @@ namespace SystemManagement
                 using (HanakaDbContext db = new HanakaDbContext())
                 {
                     var courtList = db.MCourts
+                                      .Include(c => c.MCourtPrices)
                                       .OrderBy(c => c.CourtCode)
                                       .ToList();
 
@@ -86,7 +94,24 @@ namespace SystemManagement
                 flowLayoutPanelCourts.ResumeLayout();
             }
         }
+        private string BuildCourtPricesText(MCourt court)
+        {
+            if (court.MCourtPrices == null || court.MCourtPrices.Count == 0)
+                return $"• Giá mặc định: {court.HourlyRate:N0} VNĐ/giờ";
 
+            var activePrices = court.MCourtPrices
+                .Where(x => x.IsActive)
+                .OrderBy(x => x.PriceType)
+                .ToList();
+
+            if (activePrices.Count == 0)
+                return $"• Giá mặc định: {court.HourlyRate:N0} VNĐ/giờ";
+
+            var lines = activePrices
+                .Select(x => $"• {x.PriceType}: {x.PriceAmount:N0} VNĐ/giờ");
+
+            return string.Join(Environment.NewLine, lines);
+        }
         private void ShowEmptyMessage()
         {
             Panel emptyPanel = new Panel();
@@ -146,7 +171,7 @@ namespace SystemManagement
             }
 
             Panel card = new Panel();
-            card.Size = new Size(420, 265);
+            card.Size = new Size(420, 340);
             card.Margin = new Padding(14);
             card.BackColor = cardBackColor;
             card.BorderStyle = BorderStyle.FixedSingle;
@@ -216,9 +241,17 @@ namespace SystemManagement
             AddInfoRow(infoTable, 0, "ID sân", court.CourtId.ToString(), false);
             AddInfoRow(infoTable, 1, "Mã sân", court.CourtCode, false);
             AddInfoRow(infoTable, 2, "Tên sân", court.CourtName, false);
-            AddInfoRow(infoTable, 3, "Giá / giờ", $"{court.HourlyRate:N0} VNĐ", true);
+            AddInfoRow(infoTable, 3, "Giá cơ bản", $"{court.HourlyRate:N0} VNĐ", true);
 
             infoWrap.Controls.Add(infoTable);
+
+            Label lblPriceList = new Label();
+            lblPriceList.Text = BuildCourtPricesText(court);
+            lblPriceList.Font = new Font("Segoe UI", 9F, FontStyle.Regular);
+            lblPriceList.ForeColor = Color.FromArgb(45, 55, 72);
+            lblPriceList.Location = new Point(0, 198);
+            lblPriceList.Size = new Size(380, 72);
+            lblPriceList.BackColor = Color.Transparent;
 
             Label lblNote = new Label();
             if (currentBooking != null)
@@ -230,10 +263,10 @@ namespace SystemManagement
                 lblNote.Text = "Ghi chú: " + (string.IsNullOrWhiteSpace(court.Notes) ? "Không có" : court.Notes);
             }
 
-            lblNote.Font = new Font("Segoe UI", 9.5F, FontStyle.Italic);
+            lblNote.Font = new Font("Segoe UI", 9F, FontStyle.Italic);
             lblNote.ForeColor = subTextColor;
-            lblNote.Location = new Point(0, 198);
-            lblNote.Size = new Size(380, 42);
+            lblNote.Location = new Point(0, 272);
+            lblNote.Size = new Size(380, 24);
             lblNote.AutoEllipsis = true;
             lblNote.BackColor = Color.Transparent;
 
@@ -255,7 +288,7 @@ namespace SystemManagement
             lblAction.ForeColor = primaryColor;
             lblAction.AutoSize = true;
             lblAction.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
-            lblAction.Location = new Point(180, 225);
+            lblAction.Location = new Point(180, 302);
             lblAction.Cursor = Cursors.Hand;
             lblAction.BackColor = Color.Transparent;
 
@@ -263,6 +296,7 @@ namespace SystemManagement
             body.Controls.Add(lblCourtName);
             body.Controls.Add(lblStatus);
             body.Controls.Add(infoWrap);
+            body.Controls.Add(lblPriceList);
             body.Controls.Add(lblNote);
             body.Controls.Add(lblAction);
 
@@ -273,7 +307,6 @@ namespace SystemManagement
 
             return card;
         }
-
         private void AddInfoRow(TableLayoutPanel table, int rowIndex, string title, string value, bool highlightValue)
         {
             Label lblTitle = new Label();
@@ -397,10 +430,40 @@ namespace SystemManagement
                 }
             }
         }
+        private void btnProductManagement_Click(object sender, EventArgs e)
+        {
+            if (!IsCurrentUserAdmin())
+            {
+                AppDialog.Warning(
+                    "Không có quyền truy cập",
+                    "Bạn không có quyền Admin.",
+                    "Chỉ tài khoản Admin mới được phép quản lý sản phẩm."
+                );
+                return;
+            }
 
+            HighlightActiveMenuButton(btnProductManagement);
+
+            using (Product_Management_Form form = new Product_Management_Form())
+            {
+                form.ShowDialog(this);
+            }
+
+            HighlightActiveMenuButton(btnDashboard);
+            LoadCourts();
+        }
         private void HighlightActiveMenuButton(Button activeButton)
         {
-            Button[] menuButtons = { btnDashboard, btnImportGoods, btnCustomers, btnRevenueProfit, btnLogout };
+            Button[] menuButtons =
+            {
+        btnDashboard,
+        btnImportGoods,
+        btnCustomers,
+        btnRevenueProfit,
+        btnCourtManagement,
+        btnProductManagement,
+        btnLogout
+    };
 
             foreach (Button btn in menuButtons)
             {
@@ -491,19 +554,45 @@ namespace SystemManagement
         {
             bool isAdmin = IsCurrentUserAdmin();
 
-            // Có thể vẫn cho nút nhìn thấy, nhưng đổi màu để biết là không có quyền
             btnImportGoods.Enabled = true;
+            btnProductManagement.Enabled = true;
+            btnCourtManagement.Enabled = true;
+            btnRevenueProfit.Enabled = true;
+            btnCustomers.Enabled = true;
 
             if (isAdmin)
             {
                 btnImportGoods.BackColor = Color.FromArgb(24, 30, 54);
                 btnImportGoods.ForeColor = Color.White;
+
+                btnProductManagement.BackColor = Color.FromArgb(24, 30, 54);
+                btnProductManagement.ForeColor = Color.White;
+
+                btnCourtManagement.BackColor = Color.FromArgb(24, 30, 54);
+                btnCourtManagement.ForeColor = Color.White;
+
+                btnRevenueProfit.BackColor = Color.FromArgb(24, 30, 54);
+                btnRevenueProfit.ForeColor = Color.White;
+
+                btnCustomers.BackColor = Color.FromArgb(24, 30, 54);
+                btnCustomers.ForeColor = Color.White;
             }
             else
             {
-                // Vẫn click được để mình tự báo dialog quyền
                 btnImportGoods.BackColor = Color.FromArgb(70, 70, 70);
                 btnImportGoods.ForeColor = Color.Gainsboro;
+
+                btnProductManagement.BackColor = Color.FromArgb(70, 70, 70);
+                btnProductManagement.ForeColor = Color.Gainsboro;
+
+                btnCourtManagement.BackColor = Color.FromArgb(70, 70, 70);
+                btnCourtManagement.ForeColor = Color.Gainsboro;
+
+                btnRevenueProfit.BackColor = Color.FromArgb(70, 70, 70);
+                btnRevenueProfit.ForeColor = Color.Gainsboro;
+
+                btnCustomers.BackColor = Color.FromArgb(70, 70, 70);
+                btnCustomers.ForeColor = Color.Gainsboro;
             }
         }
         private void btnPurchaseHistory_Click(object sender, EventArgs e)

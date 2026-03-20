@@ -15,6 +15,7 @@ namespace SystemManagement
         {
             InitializeComponent();
             _bookingId = bookingId;
+            AppAssets.ApplyFormIcon(this);
         }
 
         private void Booking_Checkout_Form_Load(object sender, EventArgs e)

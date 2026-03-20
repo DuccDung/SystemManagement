@@ -10,6 +10,8 @@ public partial class MInvoice
 
     public long BookingId { get; set; }
 
+    public int? CourtPriceId { get; set; }
+
     public decimal CourtAmount { get; set; }
 
     public decimal ProductAmount { get; set; }
@@ -35,6 +37,8 @@ public partial class MInvoice
     public string? Notes { get; set; }
 
     public virtual MBooking Booking { get; set; } = null!;
+
+    public virtual MCourtPrice? CourtPrice { get; set; }
 
     public virtual MUser CreatedByNavigation { get; set; } = null!;
 }

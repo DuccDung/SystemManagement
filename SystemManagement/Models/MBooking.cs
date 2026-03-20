@@ -17,6 +17,8 @@ public partial class MBooking
 
     public int CourtId { get; set; }
 
+    public int? CourtPriceId { get; set; }
+
     public DateTime StartTime { get; set; }
 
     public DateTime? EndTime { get; set; }
@@ -34,6 +36,8 @@ public partial class MBooking
     public virtual MCustomer? Customer { get; set; }
 
     public virtual MCourt Court { get; set; } = null!;
+
+    public virtual MCourtPrice? CourtPrice { get; set; }
 
     public virtual MUser CreatedByNavigation { get; set; } = null!;
 

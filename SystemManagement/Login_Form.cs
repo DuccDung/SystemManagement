@@ -10,7 +10,7 @@ namespace SystemManagement
         public Login_Form()
         {
             InitializeComponent();
-
+            AppAssets.ApplyFormIcon(this);
             this.Load += Login_Form_Load;
             this.Resize += Login_Form_Resize;
         }
